@@ -402,7 +402,7 @@ class MarketView(ctk.CTkFrame):
 
         cash = self.engine.database.getPath(f"cash:{self.engine.username}")
         cash = number_formatter(cash) if cash else "ERROR"
-        self.user_cash.configure(text=f"⭐ {cash:.2f} $ ⭐")
+        self.user_cash.configure(text=f"⭐ {cash} $ ⭐")
         self.canvas.draw()
 
     # Changements du marché
@@ -450,27 +450,27 @@ class MarketView(ctk.CTkFrame):
 def number_formatter(valeur):
     valeur = float(valeur)
     if valeur >= 1e33:
-        return f"{valeur / 1e12:.2f}Dc"
+        return f"{(valeur / 1e33):.2f}Dc"
     if valeur >= 1e30:
-        return f"{valeur / 1e12:.2f}No"
+        return f"{(valeur / 1e30):.2f}No"
     if valeur >= 1e27:
-        return f"{valeur / 1e12:.2f}Oc"
+        return f"{(valeur / 1e27):.2f}Oc"
     if valeur >= 1e24:
-        return f"{valeur / 1e12:.2f}Sp"
+        return f"{(valeur / 1e24):.2f}Sp"
     if valeur >= 1e21:
-        return f"{valeur / 1e12:.2f}Sx"
+        return f"{(valeur / 1e21):.2f}Sx"
     if valeur >= 1e18:
-        return f"{valeur / 1e12:.2f}Qi"
+        return f"{(valeur / 1e18):.2f}Qi"
     if valeur >= 1e15:
-        return f"{valeur / 1e12:.2f}Qa"
+        return f"{(valeur / 1e15):.2f}Qa"
     if valeur >= 1e12:
-        return f"{valeur / 1e12:.2f}T"
+        return f"{(valeur / 1e12):.2f}T"
     if valeur >= 1e9:
-        return f"{valeur / 1e9:.2f}G"
+        return f"{(valeur / 1e9):.2f}G"
     if valeur >= 1e6:
-        return f"{valeur / 1e6:.2f}M"
+        return f"{(valeur / 1e6):.2f}M"
     if valeur >= 1e3:
-        return f"{valeur / 1e3:.2f}k"
+        return f"{(valeur / 1e3):.2f}k"
     return str(valeur)
 
 

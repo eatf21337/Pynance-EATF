@@ -35,7 +35,6 @@ Quatre options : Portfolio, Portfolio (Graphique), Historique de transactions, �
 
 """
 
-
 class SpyViewView(ctk.CTkFrame):
     def __init__(self, master, controller, engine):
         super().__init__(master, fg_color="#0b0e11")
@@ -1088,7 +1087,6 @@ class SpyViewView(ctk.CTkFrame):
 
 
 # Vu que les vues répètent toujours les mêmes structures :
-
 
 class DataSlot(ctk.CTkFrame):
     def __init__(self, master, index, options, render_callback):
