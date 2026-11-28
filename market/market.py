@@ -54,15 +54,22 @@ class Stock:
     # Calculer le nouveau prix de l'action
     def update(self):
         capped_drift = max(-0.0008, min(0.0008, self.drift))
+        # Geometric Brownian Motion (GBM), vraie formule pour modéliser des actions
         gbm_shock = (capped_drift - 0.5 * (self.volatility ** 2)) + random.gauss(0, self.volatility)
+        # + 10 % par année en moyenne
         daily_growth = 1.10 ** (1 / 365)
+        # Le prix sans prendre en compte les achats/ventes
         self.base_price = self.base_price * math.exp(gbm_shock) * daily_growth
 
+        # Impact des achats/ventes
         net_demand = (self.bought - self.sold) / self.shares
         raw_impact = self.impact * net_demand
+        # Éviter des trop gros mouvements
         max_daily_impact = max(0.08, 6.0 * self.volatility)
         damped_impact = max_daily_impact * math.tanh(raw_impact / max_daily_impact)
 
+        # Rubber-Band Effect, si un stock est trop par rapport à son prix de base,
+        # il est légèrement tiré vers le bas (et inversement)
         reversion_speed = 0.05
         log_mispricing = math.log(self.base_price / max(self.price, 0.01))
         mean_reversion = reversion_speed * log_mispricing

@@ -114,7 +114,7 @@ class MarketView(ctk.CTkFrame):
 
         self.user_cash = ctk.CTkLabel(
             bar,
-            text=f"⭐ {self.engine.database.getPath(f"cash:{self.engine.username}"):.2f} $ ⭐",
+            text=f"⭐ {number_formatter(self.engine.database.getPath(f"cash:{self.engine.username}"))} $ ⭐",
             font=("Arial", 20, "bold"),
             text_color="#0ecb81",
         )
