@@ -123,6 +123,10 @@ class User:
                 del self.wallet[stock.ticker]
             stock.sell(qty)
 
+            costs = self.avg_cost.get(stock.ticker)
+            avg = statistics.mean(costs) if costs else 0
+            profit = ((stock.price - avg) / avg * 100) if avg > 0 else None
+
             self.transaction_history.append(
                 {
                     "Action": "SELL",
@@ -130,11 +134,7 @@ class User:
                     "Amount_Shares": -qty,
                     "Amount_Cash": round(stock.price * qty, 2),
                     "Share_Price": round(stock.price, 2),
-                    "Profit": (
-                        None
-                        if not self.avg_cost[stock.ticker]
-                        else stock.price - statistics.mean(self.avg_cost[stock.ticker])
-                    )
+                    "Profit": profit
                     / statistics.mean(self.avg_cost[stock.ticker])
                     * 100,
                 }

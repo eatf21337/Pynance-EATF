@@ -107,11 +107,12 @@ class Market:
         with open(self.assets.getAssetPath("prices.csv")) as f:
             prices = pd.read_csv(f)
 
-        iter = random.sample(stocks, k=min(size, len(stocks)))
+        valid_stocks = [s for s in stocks if s["ticker"] in prices.columns]
+        sample = random.sample(valid_stocks, k=min(size, len(valid_stocks)))
 
         data = {}
 
-        for i in iter:
+        for i in sample:
             data[i["ticker"]] = Stock(
                 i["name"],
                 i["ticker"],
