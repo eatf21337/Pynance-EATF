@@ -3,43 +3,36 @@ import random
 import json
 import math
 from assets import Assets
+from dataclasses import dataclass, field
 
-
+@dataclass(order=True, slots=True)
 class Stock:
-    def __init__(
-        self,
-        name,
-        ticker,
-        shares,
-        price,
-        history,
-        currency="USD",
-        tags=None,
-        volatility=0.02,
-        drift=0.0003,
-    ):
-        self.name = name
-        self.ticker = ticker
-        self.tags = tags
-        self.currency = currency
-        self.price = float(price)
-        self.shares = int(shares)
-        self.available_shares = shares
-        self.volatility = volatility
-        self.drift = drift
+    name: str
+    ticker: str
+    shares: int
+    price: float
+    history: list[float] = field(default_factory=list, compare=False)
+    currency: str = "USD"
+    tags: list[str] = field(default_factory=list, compare=False)
+    volatility: float = 0.02
+    drift: float = 0.0003
+    bought: int = 0
+    sold: int = 0
+    impact: float = field(init=False)
+    base_price: float = field(init=False)
+    available_shares: int = field(init=False)
+
+    def __post_init__(self):
+        self.price = float(self.price)
+        self.shares = int(self.shares)
         self.impact = 15 * self.volatility * (8000000000 / max(self.market_cap, 1000000)) ** 0.25
-
-        self.history = history
-
+        self.available_shares = self.shares
         self.base_price = self.price
 
-        if isinstance(history, pd.Series):
-            self.history = history.ffill().bfill().tolist()
+        if isinstance(self.history, pd.Series):
+            self.history = self.history.ffill().bfill().tolist()
         else:
-            self.history = list(history)
-
-        self.bought = 0
-        self.sold = 0
+            self.history = list(self.history)
 
     # Acheter
     def buy(self, qty):
@@ -91,11 +84,13 @@ class Stock:
     def __repr__(self):
         return f"Stock(name={self.name}, price={self.price} {self.currency}, shares={self.shares}, market_cap={self.market_cap})"
 
-
+@dataclass(slots=True)
 class Market:
-    def __init__(self, size):
-        self.size = size
-        self.assets = Assets("market")
+    size: int
+    assets: Assets = field(default_factory=lambda: Assets("market"))
+    stocks: dict = field(init=False)
+
+    def __post_init__(self):
         self.stocks = self.create_stocks(self.size)  # Dictionnaire des actions
 
     # Les actions sont créées à partir de vraies données. Ces données incluent :
@@ -106,7 +101,7 @@ class Market:
         with open(self.assets.getAssetPath("prices.csv")) as f:
             prices = pd.read_csv(f)
 
-        iter = random.sample(stocks, k=size)
+        iter = random.sample(stocks, k=min(size, len(stocks)))
 
         data = {}
 

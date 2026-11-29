@@ -401,7 +401,7 @@ class MarketView(ctk.CTkFrame):
         self.fig.tight_layout()
 
         cash = self.engine.database.getPath(f"cash:{self.engine.username}")
-        cash = number_formatter(cash) if cash else "ERROR"
+        cash = number_formatter(cash) if cash is not None else "ERROR"
         self.user_cash.configure(text=f"⭐ {cash} $ ⭐")
         self.canvas.draw()
 
@@ -435,7 +435,7 @@ class MarketView(ctk.CTkFrame):
 
     # Au recommencement de la simulation
     def reset(self):
-        self.current_stock = list(self.engine.market.stocks.values())[0]
+        self.current_stock = self.engine.market.find_stock_by_long_name(new_options[0])
 
         new_options = self._get_dropdown_options()
 
@@ -471,7 +471,7 @@ def number_formatter(valeur):
         return f"{(valeur / 1e6):.2f}M"
     if valeur >= 1e3:
         return f"{(valeur / 1e3):.2f}k"
-    return str(valeur)
+    return f"{valeur:.2f}"
 
 
 MAX_CANDLES = 100

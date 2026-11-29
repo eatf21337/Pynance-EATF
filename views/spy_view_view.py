@@ -18,9 +18,9 @@ car se basait sur la valeur du drift. La nouvelle logique fait varier l'action a
 d'une droite fixe de (1 + 0.1/365)x + b, soit + 10 % par année. 
 
 2. Changements à users
-Améliorer le processur pour prendre des décisions. Remplir les portefeuilles par défaut.
+Améliorer le processus pour prendre des décisions. Remplir les portefeuilles par défaut.
 
-3. Added spy_view_view
+3. Ajout de spy_view_view
 Barre du haut : possibilité d'exporter la userbase, le market, et chacune des trois vues
 affichées + rafraîchir.
 
@@ -30,10 +30,11 @@ Quatre vues : Top rendements, Richesse par statut, Actions populaires, Statistiq
 
 Panneau de droite : 
 Une description comme si c'était une "AI overview" (parce que c'est drôle),
-deux vues identiques et customisables.
+deux vues identiques et personnalisables.
 Quatre options : Portfolio, Portfolio (Graphique), Historique de transactions, Évolution des actifs
 
 """
+
 
 class SpyViewView(ctk.CTkFrame):
     def __init__(self, master, controller, engine):
@@ -86,7 +87,6 @@ class SpyViewView(ctk.CTkFrame):
         self.page = 0
         self.sort_col = "Holdings"
         self.sort_asc = False
-        self.row_buttons = []
 
         # Boutons d'utilisateurs
         self.mover_buttons = []
@@ -95,6 +95,8 @@ class SpyViewView(ctk.CTkFrame):
         self.previous_data = None
 
         self.data = self.dataframe_doer()
+        self.current_data_len = len(self.data)
+
         self.current_user_index = None
 
         # Pour définir quelles sont les vues à exporter
@@ -225,10 +227,6 @@ class SpyViewView(ctk.CTkFrame):
 
         # Créer les boutons pour choisir un utilisateur
         # Vue
-        self.page = 0
-        self.sort_col = "Holdings"
-        self.sort_asc = False
-        self.mover_buttons = []
 
         for _ in range(self.page_len):
             btn = ctk.CTkButton(
@@ -615,7 +613,7 @@ class SpyViewView(ctk.CTkFrame):
 
     # Re-configure les boutons en fonction de la page
     def page_change_doer(self, delta):
-        max_page = max(0, (len(self.data) - 1) // self.page_len)
+        max_page = max(0, (self.current_data_len - 1) // self.page_len)
         self.page = max(0, min(self.page + delta, max_page))
         self.page_label.configure(text=f"Page {self.page+1}")
         self.leaderboarder(
@@ -629,16 +627,8 @@ class SpyViewView(ctk.CTkFrame):
     # Retourne les descriptions générées par "IA"
     def descriptor(self):
         # Au cas où, les descriptions ne sont pas vraiment générées par IA.
-        if self.current_user_index >= len(self.engine.userbase.userbase):
-            df_history = pd.DataFrame(self._get_user_history())
-        else:
-            df_history = pd.DataFrame(
-                self.engine.userbase.userbase[
-                    self.current_user_index
-                ].transaction_history
-            )
+        df_history = pd.DataFrame(self._get_user_history())
 
-        self.trading_styles_dict_er = {}
         tier = self.data.iloc[self.current_user_index]["Statut"]
         niveau = self.data.iloc[self.current_user_index]["Niveau"]
         holdings = self.data.iloc[self.current_user_index]["Holdings"]
@@ -669,7 +659,7 @@ class SpyViewView(ctk.CTkFrame):
             "Personnalité publique": (
                 f"Investisseur influent de niveau {niveau:.2f} détenant {holdings:,.2f} $ d'actifs totaux "
                 f"et {liquidites:,.2f} $ de liquidités (percentile richesse : {percentile_hold:.1f} %). "
-                f"Avec une exposition au marché de {concentration:.1f} % et un win rate de {win_rate:.1f} %, "
+                f"Avec une exposition au marché de {concentration:.1f} % et un taux de réussite de {win_rate:.1f} %, "
                 f"ses performances le placent au {percentile_rend:.1f}e percentile."
             ),
             "Corporation": (
@@ -679,9 +669,9 @@ class SpyViewView(ctk.CTkFrame):
                 f"pour un indice de rendement de {percentile_rend:.1f} %."
             ),
             "Civil": (
-                f"Investisseur particulier (bot niveau {niveau:.2f}) avec {holdings:,.2f} $ d'actifs totaux et {liquidites:,.2f} $ en cash. "
+                f"Investisseur particulier (bot niveau {niveau:.2f}) avec {holdings:,.2f} $ d'actifs totaux et {liquidites:,.2f} $ en liquidités. "
                 f"Son portefeuille, investi à {concentration:.1f} %, le classe au {percentile_hold:.1f}e percentile de richesse "
-                f"et au {percentile_rend:.1f}e percentile de rendement ({win_rate:.1f} % de trades gagnants)."
+                f"et au {percentile_rend:.1f}e percentile de rendement ({win_rate:.1f} % de transactions gagnantes)."
             ),
             "Joueur": (
                 f"Profil joueur totalisant {holdings:,.2f} $ d'actifs (top {max(0.1, 100 - percentile_hold):.1f} % des participants) "
@@ -692,7 +682,7 @@ class SpyViewView(ctk.CTkFrame):
 
         return descriptions[tier]
 
-    # Créer les vues de userbase
+    # Créer les vues pour le panneau d'utilisateur
     def data_architect_renderer(self, choice, container, index):
         if self.current_user_index is None:
             return
@@ -700,6 +690,8 @@ class SpyViewView(ctk.CTkFrame):
         portfolio = user_row["Portfolio"]  # Dictionnaire {ticker: quantité}
 
         if choice == "Portfolio":
+            if not portfolio:
+                return
             self.active_options[index] = 0
             scroll = ctk.CTkScrollableFrame(container, fg_color="transparent")
             scroll.pack(fill="both", expand=True)
@@ -745,6 +737,8 @@ class SpyViewView(ctk.CTkFrame):
             )
 
         elif choice == "Portfolio (Graphique)":
+            if not portfolio:
+                return
             self.active_options[index] = 1
             fig = Figure(
                 figsize=(4, 2.5), dpi=100, facecolor="#121418", layout="constrained"
@@ -756,6 +750,7 @@ class SpyViewView(ctk.CTkFrame):
             quantities = [
                 a * self.engine.market.stocks[b].price
                 for a, b in zip(list(portfolio.values()), tickers)
+                if b in self.engine.market.stocks
             ]
 
             wedges, texts, autotexts = ax.pie(
@@ -783,14 +778,7 @@ class SpyViewView(ctk.CTkFrame):
 
         elif choice == "Historique de transactions":
             self.active_options[index] = 2
-            if self.current_user_index >= len(self.engine.userbase.userbase):
-                df_history = pd.DataFrame(self._get_user_history())[-200:]
-            else:
-                df_history = pd.DataFrame(
-                    self.engine.userbase.userbase[
-                        self.current_user_index
-                    ].transaction_history
-                )[-200:]
+            df_history = pd.DataFrame(self._get_user_history())[-200:]
 
             self.slot_exports[index] = df_history
 
@@ -799,7 +787,7 @@ class SpyViewView(ctk.CTkFrame):
 
             header_text = (
                 f"{'#':<5} "
-                f"{'Stock':<10} "
+                f"{'Action':<10} "
                 f"{'Ticker':<8} "
                 f"{'Actions':<16} "
                 f"{'Fonds':<20} "
@@ -922,7 +910,7 @@ class SpyViewView(ctk.CTkFrame):
                 self.slot_exports[index] = None
                 return
 
-            top10 = sorted(counts.items(), key=lambda x: x[1], reverse=True)[:5][::-1]
+            top10 = sorted(counts.items(), key=lambda x: x[1], reverse=True)[:10][::-1]
             tickers = [t[0] for t in top10]
             nb_holders = [t[1] for t in top10]
 
@@ -1020,14 +1008,10 @@ class SpyViewView(ctk.CTkFrame):
 
     # Re-configurer les boutons en fonction du filte
     def button_filter_doer(self, nothing=None):
-        self.leaderboarder(
-            self.data[
-                self.data["Nom d'utilisateur"].str.contains(
-                    self.selector.get(), case=False, na=False, regex=False
-                )
-            ]
-        )
-        self.selector.configure()
+        self.page = 0
+        temp = self.data[self.data["Nom d'utilisateur"].str.contains(self.selector.get(), case=False, na=False, regex=False)]
+        self.current_data_len = len(temp)
+        self.leaderboarder(temp)
 
     # Pour la database
     def _get_user_history(self):
@@ -1087,6 +1071,7 @@ class SpyViewView(ctk.CTkFrame):
 
 
 # Vu que les vues répètent toujours les mêmes structures :
+
 
 class DataSlot(ctk.CTkFrame):
     def __init__(self, master, index, options, render_callback):

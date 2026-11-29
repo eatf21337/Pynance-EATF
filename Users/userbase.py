@@ -5,19 +5,26 @@ import csv
 from assets import Assets
 from collections import defaultdict
 import statistics
+from dataclasses import dataclass, field
 
-
+@dataclass(order=True, slots=True)
 class User:
-    def __init__(self, nom, lvl, starting_cash, tier):
-        self.nom = nom
-        self.lvl = lvl
-        self.wallet = {}
-        self.liquidity = starting_cash
-        self.tier = tier
-        self.initial_data = starting_cash
-        self.transaction_history = []
-        self.holdings_history = [starting_cash]
-        self.avg_cost = defaultdict(list)
+    nom: str
+    lvl: float
+    liquidity: float
+    tier: int
+    wallet: dict = field(default_factory=dict, compare=False)
+    initial_data: float = 0
+    transaction_history: list = field(default_factory=list, compare=False)
+    holdings_history: list = field(default_factory=list, compare=False)
+    avg_cost: dict[str, list[float]] = field(
+        default_factory=lambda: defaultdict(list), compare=False
+    )
+
+    def __post_init__(self):
+        self.initial_data = self.liquidity
+        self.holdings_history = [self.liquidity]
+
 
     def get_holdings(self, market):
         stock_value = sum(
@@ -34,7 +41,7 @@ class User:
             return
 
         # Choisir sur quelles actions investir
-        if self.lvl >= 8.0 or self.tier in (0, 2):
+        if self.tier in (0, 2):
             activity_chance = 1.0
             sample_tickers = all_tickers
         else:
@@ -124,7 +131,7 @@ class User:
                     "Amount_Cash": round(stock.price * qty, 2),
                     "Share_Price": round(stock.price, 2),
                     "Profit": (
-                        stock.price - statistics.mean(self.avg_cost[stock.ticker])
+                        None if not self.avg_cost[stock.ticker] else stock.price - statistics.mean(self.avg_cost[stock.ticker])
                     )
                     / statistics.mean(self.avg_cost[stock.ticker])
                     * 100,
@@ -137,35 +144,17 @@ class User:
     def cash_setter(self, qty):
         self.liquidity = qty
 
-    def __gt__(self, other):
-        return self.name > other.name
-
-    def __lt__(self, other):
-        return self.name < other.name
-
-    def __eq__(self, other):
-        return self.name == other.name
-
-    def __ne__(self, other):
-        return self.name != other.name
-
-    def __ge__(self, other):
-        return self.name >= other.name
-
-    def __le__(self, other):
-        return self.name <= other.name
-
-    def __repr__(self):
-        return f"{self.nom} (holding ${self.liquidity})"
-
-
+@dataclass(slots=True)
 class Userbase:
-    def __init__(self, nb, difficulty_multiplier):
+    size: int
+    difficulty_multiplier: float
+    assets: Assets = field(default_factory=lambda: Assets("Users"))
+    userbase: list = field(init=False)
+    random_proportions: list = field(init=False)
+
+    def __post_init__(self):
         self.userbase = []
-        self.size = nb
-        self.difficulty_multiplier = difficulty_multiplier
         self.random_proportions = self.randomize_odds()
-        self.assets = Assets("Users")
 
     # Définir quelles proportions de chaque catégorie de users
     def randomize_odds(self):
@@ -182,7 +171,7 @@ class Userbase:
                 t += 1
         return [x, y, z, t]
 
-    # T1 users : vraies compagnies d'investissements
+    # T1 users : vraies compagnies d'investissement
     # Vraies données
     def build_T1s(self):
         with open(self.assets.getAssetPath("predefined_users.json"), "r") as f:
@@ -201,7 +190,7 @@ class Userbase:
             t1_names.pop(obj)
         self.userbase.extend(users)
 
-    # T2 users : vraies personnes célèbres en rapport avec la "finance"
+    # T2 users : vraies personnes célèbres vaguement en rapport avec la "finance"
     # Vraies données
     def build_T2s(self):
         with open(self.assets.getAssetPath("predefined_users.json"), "r") as f:
@@ -360,10 +349,10 @@ class Userbase:
                     wallet[stock.ticker] = qty
                     stock.available_shares -= qty
                     remaining_cash += budget_per_stock - (qty * stock.price)
+                    bot.avg_cost[stock.ticker].append(stock.price)
                 else:
                     remaining_cash += budget_per_stock
 
-                bot.avg_cost[stock.ticker].append(stock.price)
 
             bot.wallet_setter(wallet)
             bot.cash_setter(round(remaining_cash, 2))
