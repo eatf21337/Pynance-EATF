@@ -460,20 +460,20 @@ class SpyViewView(ctk.CTkFrame):
 
     # Exporter les données
     def export(self):
-        # 1. Userbase
+        # 1. Base d'utilisateurs
         path = filedialog.asksaveasfilename(
-            title="Exporter Userbase",
-            initialfile="userbase.csv",
+            title="Exporter Utilisateurs",
+            initialfile="utilisateurs.csv",
             defaultextension=".csv",
             filetypes=[("Fichier CSV", "*.csv")],
         )
         if path:
             self.data.to_csv(path, index=False, encoding="utf-8-sig")
 
-        # 2. Market
+        # 2. Marché
         path = filedialog.asksaveasfilename(
-            title="Exporter Market",
-            initialfile="market.csv",
+            title="Exporter Marché",
+            initialfile="marché.csv",
             defaultextension=".csv",
             filetypes=[("Fichier CSV", "*.csv")],
         )
@@ -507,7 +507,7 @@ class SpyViewView(ctk.CTkFrame):
             item = self.slot_exports.get(i)
             if item is None:
                 continue
-            # Deux possiblités de données : graphique ou csv
+            # Deux possiblités de données : graphique ou dataframe
             if isinstance(item, Figure):
                 path = filedialog.asksaveasfilename(
                     title=f"Exporter {slot_names[i]}",
