@@ -62,7 +62,9 @@ class Engine:
         self.database.set("player_history", {})
         self.database.set("player_holdings_history", {})
         self.database.set("starting_cash", self.config["starting_cash"])
-        self.database.setPath(f"player_holdings_history:{self.username}", [self.config["starting_cash"]])
+        self.database.setPath(
+            f"player_holdings_history:{self.username}", [self.config["starting_cash"]]
+        )
         self.bank = Bank()
         self.bank.add_player(self.username)
 
@@ -92,18 +94,21 @@ class Engine:
 
         costs = self.avg_cost[(username, current_stock.ticker)]
         avg_price = statistics.mean(costs) if costs else None
-        profit = ((current_stock.price - avg_price) / avg_price * 100) if avg_price else None
+        profit = (
+            ((current_stock.price - avg_price) / avg_price * 100) if avg_price else None
+        )
 
         hist = list(self.database.getPath(f"player_history:{username}") or [])
-        hist.append({
-            "Action": "SELL",
-            "Ticker": ticker,
-            "Amount_Shares": -x,
-            "Amount_Cash": current_stock.price * x,
-            "Share_Price": current_stock.price,
-            "Profit": profit
-
-        })
+        hist.append(
+            {
+                "Action": "SELL",
+                "Ticker": ticker,
+                "Amount_Shares": -x,
+                "Amount_Cash": current_stock.price * x,
+                "Share_Price": current_stock.price,
+                "Profit": profit,
+            }
+        )
         self.database.setPath(f"player_history:{username}", hist[-100:])
 
         return True
@@ -115,13 +120,12 @@ class Engine:
 
         x = min(x, current_stock.available_shares)
 
-
         user_cash = self.database.getPath(f"cash:{username}")
         cost = x * current_stock.price
         if user_cash is None or user_cash < cost:
             return False
 
-        self.avg_cost[(username, current_stock.ticker)].append(current_stock.price)            
+        self.avg_cost[(username, current_stock.ticker)].append(current_stock.price)
 
         self.database.setPath(f"cash:{username}", user_cash - cost)
         portfolios = dict(self.database.get("portfolios") or {})
@@ -132,21 +136,25 @@ class Engine:
         current_stock.buy(x)
 
         hist = list(self.database.getPath(f"player_history:{username}") or [])
-        hist.append({
-            "Action": "BUY",
-            "Ticker": ticker,
-            "Amount_Shares": x,
-            "Amount_Cash": current_stock.price * x,
-            "Share_Price": current_stock.price,
-            "Profit": None
-        })
+        hist.append(
+            {
+                "Action": "BUY",
+                "Ticker": ticker,
+                "Amount_Shares": x,
+                "Amount_Cash": current_stock.price * x,
+                "Share_Price": current_stock.price,
+                "Profit": None,
+            }
+        )
         self.database.setPath(f"player_history:{username}", hist[-100:])
 
         return True
 
     def newPlayer(self, username):
         self.database.setPath(f"cash:{username}", self.config["starting_cash"])
-        self.database.setPath(f"player_holdings_history:{self.username}", [self.config["starting_cash"]])
+        self.database.setPath(
+            f"player_holdings_history:{self.username}", [self.config["starting_cash"]]
+        )
         self.bank.add_player(username)
         if self.market and self.market.stocks:
             self.database.set(
@@ -172,12 +180,15 @@ class Engine:
         self.sync_bank_state()
 
     def sync_bank_state(self):
-        self.database.set("bank_state", {
-            "stock_value": self.bank.stock_value,
-            "stock_change_percent": self.bank.stock_change_percent,
-            "stock_history": self.bank.stock_history,
-            "player_loans": self.bank.player_loans
-        })
+        self.database.set(
+            "bank_state",
+            {
+                "stock_value": self.bank.stock_value,
+                "stock_change_percent": self.bank.stock_change_percent,
+                "stock_history": self.bank.stock_history,
+                "player_loans": self.bank.player_loans,
+            },
+        )
 
     def process_bank_action(self, username, action, amount=None):
         if not self.hosting or action not in ("take_loan", "repay_loan", "repay_all"):
@@ -276,7 +287,9 @@ class Engine:
                         if t in self.market.stocks
                     )
                     total = round(cash_map.get(p, 0) + stock_val, 2)
-                    h = list(self.database.getPath(f"player_holdings_history:{p}") or [])
+                    h = list(
+                        self.database.getPath(f"player_holdings_history:{p}") or []
+                    )
                     h.append(total)
                     self.database.setPath(f"player_holdings_history:{p}", h[-200:])
 
@@ -286,12 +299,15 @@ class Engine:
 
                 self.bank.update_bank_stock()
 
-            self.database.set("bank_state", {
-                "stock_value": self.bank.stock_value,
-                "stock_change_percent": self.bank.stock_change_percent,
-                "stock_history": self.bank.stock_history,
-                "player_loans": self.bank.player_loans
-                })
+            self.database.set(
+                "bank_state",
+                {
+                    "stock_value": self.bank.stock_value,
+                    "stock_change_percent": self.bank.stock_change_percent,
+                    "stock_history": self.bank.stock_history,
+                    "player_loans": self.bank.player_loans,
+                },
+            )
 
             bank_state = self.database.get("bank_state")
 
@@ -346,9 +362,13 @@ class Engine:
             bank_state = self.database.get("bank_state")
             if bank_state:
                 try:
-                    stock_value = float(bank_state.get("stock_value", self.bank.stock_value))
+                    stock_value = float(
+                        bank_state.get("stock_value", self.bank.stock_value)
+                    )
                     stock_change = float(
-                        bank_state.get("stock_change_percent", self.bank.stock_change_percent)
+                        bank_state.get(
+                            "stock_change_percent", self.bank.stock_change_percent
+                        )
                     )
                 except (TypeError, ValueError):
                     stock_value = self.bank.stock_value
@@ -362,7 +382,8 @@ class Engine:
                 history = bank_state.get("stock_history")
                 if isinstance(history, list) and history:
                     self.bank.stock_history = [
-                        float(value) for value in history
+                        float(value)
+                        for value in history
                         if isinstance(value, (int, float))
                         and not isinstance(value, bool)
                         and math.isfinite(float(value))
@@ -371,11 +392,8 @@ class Engine:
                 saved_loans = bank_state.get("player_loans")
                 if isinstance(saved_loans, dict):
                     self.bank.player_loans = saved_loans
-            
-            
+
             td = self.database.get("tick")
             if td and td.get("iteration", 0) > self.iteration and self.market:
                 self.iteration = td["iteration"]
                 self.market.apply_tick(td["prices"])
-            
-

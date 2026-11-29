@@ -5,6 +5,7 @@ import math
 from assets import Assets
 from dataclasses import dataclass, field
 
+
 @dataclass(order=True, slots=True)
 class Stock:
     name: str
@@ -25,7 +26,9 @@ class Stock:
     def __post_init__(self):
         self.price = float(self.price)
         self.shares = int(self.shares)
-        self.impact = 15 * self.volatility * (8000000000 / max(self.market_cap, 1000000)) ** 0.25
+        self.impact = (
+            15 * self.volatility * (8000000000 / max(self.market_cap, 1000000)) ** 0.25
+        )
         self.available_shares = self.shares
         self.base_price = self.price
 
@@ -48,7 +51,9 @@ class Stock:
     def update(self):
         capped_drift = max(-0.0008, min(0.0008, self.drift))
         # Geometric Brownian Motion (GBM), vraie formule pour modéliser des actions
-        gbm_shock = (capped_drift - 0.5 * (self.volatility ** 2)) + random.gauss(0, self.volatility)
+        gbm_shock = (capped_drift - 0.5 * (self.volatility**2)) + random.gauss(
+            0, self.volatility
+        )
         # + 10 % par année en moyenne
         daily_growth = 1.10 ** (1 / 365)
         # Le prix sans prendre en compte les achats/ventes
@@ -83,6 +88,7 @@ class Stock:
     # Pour des tests
     def __repr__(self):
         return f"Stock(name={self.name}, price={self.price} {self.currency}, shares={self.shares}, market_cap={self.market_cap})"
+
 
 @dataclass(slots=True)
 class Market:

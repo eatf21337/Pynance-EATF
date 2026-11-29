@@ -1009,7 +1009,11 @@ class SpyViewView(ctk.CTkFrame):
     # Re-configurer les boutons en fonction du filte
     def button_filter_doer(self, nothing=None):
         self.page = 0
-        temp = self.data[self.data["Nom d'utilisateur"].str.contains(self.selector.get(), case=False, na=False, regex=False)]
+        temp = self.data[
+            self.data["Nom d'utilisateur"].str.contains(
+                self.selector.get(), case=False, na=False, regex=False
+            )
+        ]
         self.current_data_len = len(temp)
         self.leaderboarder(temp)
 

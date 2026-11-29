@@ -7,6 +7,7 @@ from collections import defaultdict
 import statistics
 from dataclasses import dataclass, field
 
+
 @dataclass(order=True, slots=True)
 class User:
     nom: str
@@ -24,7 +25,6 @@ class User:
     def __post_init__(self):
         self.initial_data = self.liquidity
         self.holdings_history = [self.liquidity]
-
 
     def get_holdings(self, market):
         stock_value = sum(
@@ -131,7 +131,9 @@ class User:
                     "Amount_Cash": round(stock.price * qty, 2),
                     "Share_Price": round(stock.price, 2),
                     "Profit": (
-                        None if not self.avg_cost[stock.ticker] else stock.price - statistics.mean(self.avg_cost[stock.ticker])
+                        None
+                        if not self.avg_cost[stock.ticker]
+                        else stock.price - statistics.mean(self.avg_cost[stock.ticker])
                     )
                     / statistics.mean(self.avg_cost[stock.ticker])
                     * 100,
@@ -143,6 +145,7 @@ class User:
 
     def cash_setter(self, qty):
         self.liquidity = qty
+
 
 @dataclass(slots=True)
 class Userbase:
@@ -352,7 +355,6 @@ class Userbase:
                     bot.avg_cost[stock.ticker].append(stock.price)
                 else:
                     remaining_cash += budget_per_stock
-
 
             bot.wallet_setter(wallet)
             bot.cash_setter(round(remaining_cash, 2))
