@@ -155,14 +155,7 @@ class Market:
     def snapshot(self):
         return {
             t: {
-                "name": s.name,
-                "shares": s.shares,
-                "currency": s.currency,
-                "tags": s.tags,
-                "volatility": s.volatility,
-                "drift": s.drift,
-                "impact": s.impact,
-                "price": s.price,
+                "price": round(s.price, 4),
                 "history": [round(p, 4) for p in s.history[s.csv_len :]],
             }
             for t, s in self.stocks.items()
@@ -170,24 +163,29 @@ class Market:
 
     # Charger une copie d'un marché
     def load_snapshot(self, stocks):
+        with open(self.assets.getAssetPath("stocks.json"), "r") as f:
+            meta = {item["ticker"]: item for item in json.load(f)}
         with open(self.assets.getAssetPath("prices.csv")) as f:
             prices = pd.read_csv(f)
 
         self.stocks = {}
         for t, d in stocks.items():
+            m = meta.get(t)
+            if not m:
+                continue
             base_hist = (
                 prices[t].ffill().bfill().tolist() if t in prices.columns else []
             )
             self.stocks[t] = Stock(
-                d["name"],
+                m["name"],
                 t,
-                d["shares"],
+                m["shares"],
                 d["price"],
                 base_hist + d["history"],
-                d["currency"],
-                d["tags"],
-                d["volatility"],
-                d["drift"],
+                m["currency"],
+                m["tags"],
+                m["volatility"],
+                m["drift"],
             )
 
     # Faire avancer le marché d'une itération
