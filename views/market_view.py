@@ -401,7 +401,7 @@ class MarketView(ctk.CTkFrame):
         self.fig.tight_layout()
 
         cash = self.engine.database.getPath(f"cash:{self.engine.username}")
-        cash = number_formatter(cash) if cash is not None else "ERROR"
+        cash = number_formatter(cash) if cash is not None else "ERREUR"
         self.user_cash.configure(text=f"⭐ {cash} $ ⭐")
         self.canvas.draw()
 
@@ -435,12 +435,14 @@ class MarketView(ctk.CTkFrame):
 
     # Au recommencement de la simulation
     def reset(self):
-        self.current_stock = self.engine.market.find_stock_by_long_name(new_options[0])
-
         new_options = self._get_dropdown_options()
 
-        self.name_select.configure(values=new_options)
+        if new_options:
+            self.current_stock = self.engine.market.find_stock_by_long_name(
+                new_options[0]
+            )
 
+        self.name_select.configure(values=new_options)
         self.name_select.set(new_options[0] if new_options else "")
 
         self.refresh()
