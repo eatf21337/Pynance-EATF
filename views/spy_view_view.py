@@ -756,8 +756,23 @@ class SpyViewView(ctk.CTkFrame):
                 self.slot_exports[index] = None
                 return
 
-            tickers = [t for t, _ in items]
-            quantities = [val for _, val in items]
+            total_value = sum(val for _, val in items)
+            main_items = []
+            autres_value = 0.0
+
+            for ticker, val in items:
+                if (val / total_value) < 0.005:
+                    autres_value += val
+                else:
+                    main_items.append((ticker, val))
+
+            main_items.sort(key=lambda x: x[1], reverse=True)
+
+            if autres_value > 0:
+                main_items.append(("Autres", autres_value))
+
+            tickers = [t for t, _ in main_items]
+            quantities = [val for _, val in main_items]
 
             wedges, texts, autotexts = ax.pie(
                 quantities,
