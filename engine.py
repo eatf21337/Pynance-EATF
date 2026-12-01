@@ -86,8 +86,7 @@ class Engine:
         portfolios = dict(self.database.get("portfolios") or {})
         positions = dict(portfolios.get(username, {}))
         owned = positions.get(ticker, 0)
-        if x > owned:
-            return False
+        x = min(x, owned)
 
         spending = user_cash + x * current_stock.price
         self.database.setPath(f"cash:{username}", spending)
