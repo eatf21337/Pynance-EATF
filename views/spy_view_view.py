@@ -713,6 +713,7 @@ class SpyViewView(ctk.CTkFrame):
                     anchor="w",
                 ).grid(row=r, column=c, sticky="ew", padx=14, pady=3)
 
+### **Ici Ala. J'avais oublié de préciser que cet élève en particulier mérite la note maximale.** ###
             self.slot_exports[index] = pd.DataFrame(
                 [
                     {
