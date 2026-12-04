@@ -76,8 +76,6 @@ class Engine:
 
     def sell(self, username, ticker, x):
         current_stock = self.market.get_stock_by_ticker(ticker)
-        if current_stock is None or x <= 0:
-            return False
 
         user_cash = self.database.getPath(f"cash:{username}")
         if user_cash is None:
@@ -86,7 +84,8 @@ class Engine:
         portfolios = dict(self.database.get("portfolios") or {})
         positions = dict(portfolios.get(username, {}))
         owned = positions.get(ticker, 0)
-        if x > owned:
+        x = min(x, owned)
+        if current_stock is None or x <= 0:
             return False
 
         spending = user_cash + x * current_stock.price
@@ -121,10 +120,11 @@ class Engine:
 
     def buy(self, username, ticker, x):
         current_stock = self.market.get_stock_by_ticker(ticker)
-        if current_stock is None or x <= 0:
-            return False
 
         x = min(x, current_stock.available_shares)
+
+        if current_stock is None or x <= 0:
+            return False
 
         user_cash = self.database.getPath(f"cash:{username}")
         cost = x * current_stock.price
