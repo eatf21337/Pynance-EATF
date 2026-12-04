@@ -50,7 +50,13 @@ class Engine:
         self.eventer = random_eventer(chaos=self.config["chaos"], market=self.market)
         self.iteration = 0
         self.userbase = Userbase(self.config["num_users"], self.config["difficulty"])
-        self.database.set("tick", {"iteration": 0, "prices": {}})
+        self.database.set(
+            "tick",
+            {
+                "iteration": self.iteration,
+                "prices": {t: round(s.price, 4) for t, s in self.market.stocks.items()},
+            },
+        )
         self.snapshot_id = None
         self.needSnapshot = True
         self.avg_cost = defaultdict(list)

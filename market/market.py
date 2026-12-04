@@ -22,6 +22,7 @@ class Stock:
     impact: float = field(init=False)
     base_price: float = field(init=False)
     available_shares: int = field(init=False)
+    csv_len: int = field(init=False)
 
     def __post_init__(self):
         self.price = float(self.price)
@@ -36,6 +37,8 @@ class Stock:
             self.history = self.history.ffill().bfill().tolist()
         else:
             self.history = list(self.history)
+
+        self.csv_len = len(self.history)
 
     # Acheter
     def buy(self, qty):
@@ -107,11 +110,12 @@ class Market:
         with open(self.assets.getAssetPath("prices.csv")) as f:
             prices = pd.read_csv(f)
 
-        iter = random.sample(stocks, k=min(size, len(stocks)))
+        valid_stocks = [s for s in stocks if s["ticker"] in prices.columns]
+        sample = random.sample(valid_stocks, k=min(size, len(valid_stocks)))
 
         data = {}
 
-        for i in iter:
+        for i in sample:
             data[i["ticker"]] = Stock(
                 i["name"],
                 i["ticker"],
@@ -151,35 +155,38 @@ class Market:
     def snapshot(self):
         return {
             t: {
-                "name": s.name,
-                "shares": s.shares,
-                "currency": s.currency,
-                "tags": s.tags,
-                "volatility": s.volatility,
-                "drift": s.drift,
-                "impact": s.impact,
-                "price": s.price,
-                "history": [round(p, 4) for p in s.history],
+                "price": round(s.price, 4),
+                "history": [round(p, 4) for p in s.history[s.csv_len :]],
             }
             for t, s in self.stocks.items()
         }
 
     # Charger une copie d'un marché
     def load_snapshot(self, stocks):
-        self.stocks = {
-            t: Stock(
-                d["name"],
-                t,
-                d["shares"],
-                d["price"],
-                d["history"],
-                d["currency"],
-                d["tags"],
-                d["volatility"],
-                d["drift"],
+        with open(self.assets.getAssetPath("stocks.json"), "r") as f:
+            meta = {item["ticker"]: item for item in json.load(f)}
+        with open(self.assets.getAssetPath("prices.csv")) as f:
+            prices = pd.read_csv(f)
+
+        self.stocks = {}
+        for t, d in stocks.items():
+            m = meta.get(t)
+            if not m:
+                continue
+            base_hist = (
+                prices[t].ffill().bfill().tolist() if t in prices.columns else []
             )
-            for t, d in stocks.items()
-        }
+            self.stocks[t] = Stock(
+                m["name"],
+                t,
+                m["shares"],
+                d["price"],
+                base_hist + d["history"],
+                m["currency"],
+                m["tags"],
+                m["volatility"],
+                m["drift"],
+            )
 
     # Faire avancer le marché d'une itération
     def apply_tick(self, prices):

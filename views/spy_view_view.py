@@ -252,9 +252,9 @@ class SpyViewView(ctk.CTkFrame):
             for _, row in self.data.iterrows()
         ]
         status = [self.data.iloc[_]["Statut"] for _ in range(len(self.data))]
-        self.max_name = max(len(h) for h in names if h is not None)
-        self.max_hold = max(len(h) for h in holding if h is not None)
-        self.max_stat = max(len(h) for h in status if h is not None)
+        self.max_name = max((len(h) for h in names if h is not None), default=20)
+        self.max_hold = max((len(h) for h in holding if h is not None), default=15)
+        self.max_stat = max((len(h) for h in status if h is not None), default=21)
 
         self.leaderboarder(
             self.data[
@@ -400,31 +400,28 @@ class SpyViewView(ctk.CTkFrame):
             self.engine.database.get("starting_cash")
             or self.engine.config["starting_cash"]
         )
+        bots = self.engine.userbase.userbase if self.engine.hosting else []
 
         # Données de base
-        df["Nom d'utilisateur"] = [
-            data.nom for data in self.engine.userbase.userbase
-        ] + list(playerlist)
+        df["Nom d'utilisateur"] = [data.nom for data in bots] + list(playerlist)
 
-        df["Portfolio"] = [data.wallet for data in self.engine.userbase.userbase] + [
+        df["Portfolio"] = [data.wallet for data in bots] + [
             portfolios.get(player, {}) for player in playerlist
         ]
 
-        df["Liquidités"] = [
-            data.liquidity for data in self.engine.userbase.userbase
-        ] + [cash_map.get(player, 0) for player in playerlist]
+        df["Liquidités"] = [data.liquidity for data in bots] + [
+            cash_map.get(player, 0) for player in playerlist
+        ]
 
-        df["Statut"] = [
-            self.tier_illustrater[data.tier] for data in self.engine.userbase.userbase
-        ] + [self.tier_illustrater[4]] * len(playerlist)
+        df["Statut"] = [self.tier_illustrater[data.tier] for data in bots] + [
+            self.tier_illustrater[4]
+        ] * len(playerlist)
 
-        df["Niveau"] = [data.lvl for data in self.engine.userbase.userbase] + [0] * len(
-            playerlist
-        )
+        df["Niveau"] = [data.lvl for data in bots] + [0] * len(playerlist)
 
-        df["Données de départ"] = [
-            data.initial_data for data in self.engine.userbase.userbase
-        ] + [starting_cash] * len(playerlist)
+        df["Données de départ"] = [data.initial_data for data in bots] + [
+            starting_cash
+        ] * len(playerlist)
 
         # Données calculées
         df["Holdings"] = [
@@ -746,12 +743,21 @@ class SpyViewView(ctk.CTkFrame):
             ax = fig.add_subplot(111)
             ax.set_facecolor("#121418")
 
-            tickers = list(portfolio.keys())
-            quantities = [
-                a * self.engine.market.stocks[b].price
-                for a, b in zip(list(portfolio.values()), tickers)
-                if b in self.engine.market.stocks
+            items = [
+                (ticker, qty * self.engine.market.stocks[ticker].price)
+                for ticker, qty in portfolio.items()
+                if ticker in self.engine.market.stocks and qty > 0
             ]
+
+            if not items:
+                ctk.CTkLabel(
+                    container, text="Portefeuille vide.", text_color="#848e9c"
+                ).pack(pady=20)
+                self.slot_exports[index] = None
+                return
+
+            tickers = [t for t, _ in items]
+            quantities = [val for _, val in items]
 
             wedges, texts, autotexts = ax.pie(
                 quantities,
@@ -1019,19 +1025,26 @@ class SpyViewView(ctk.CTkFrame):
 
     # Pour la database
     def _get_user_history(self):
-        if self.current_user_index >= len(self.engine.userbase.userbase):
-            username = self.data.iloc[self.current_user_index]["Nom d'utilisateur"]
-            return self.engine.database.getPath(f"player_history:{username}") or []
+        row = self.data.iloc[self.current_user_index]
+        if row["Statut"] == "Joueur":
+            return (
+                self.engine.database.getPath(
+                    f"player_history:{row['Nom d\'utilisateur']}"
+                )
+                or []
+            )
         return self.engine.userbase.userbase[
             self.current_user_index
         ].transaction_history
 
     # Pour la database
     def _get_user_holdings_history(self):
-        if self.current_user_index >= len(self.engine.userbase.userbase):
-            username = self.data.iloc[self.current_user_index]["Nom d'utilisateur"]
+        row = self.data.iloc[self.current_user_index]
+        if row["Statut"] == "Joueur":
             return (
-                self.engine.database.getPath(f"player_holdings_history:{username}")
+                self.engine.database.getPath(
+                    f"player_holdings_history:{row['Nom d\'utilisateur']}"
+                )
                 or []
             )
         return self.engine.userbase.userbase[self.current_user_index].holdings_history

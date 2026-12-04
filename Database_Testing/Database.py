@@ -40,6 +40,8 @@ class Database:
         self.token = None
         self.sigRoomExp = None
         self.sigRoomRunning = False
+        self._chunk_buffers = {}
+        self._chunk_seq = 0
         self.sigQueue = asyncio.Queue()
 
         # Réseau
@@ -325,14 +327,18 @@ class Database:
             @channel.on("open")
             def on_open():
                 if self.host:
-                    channel.send(json.dumps({"type": "init_sync", "data": self.data}))
+                    self._send_chunked(
+                        channel, json.dumps({"type": "init_sync", "data": self.data})
+                    )
                 else:
                     self.canSend = True
                     self.channels[self.username] = channel
 
         else:
             if self.host:
-                channel.send(json.dumps({"type": "init_sync", "data": self.data}))
+                self._send_chunked(
+                    channel, json.dumps({"type": "init_sync", "data": self.data})
+                )
             else:
                 self.canSend = True
                 self.channels[self.username] = channel
@@ -344,7 +350,21 @@ class Database:
             except:
                 message = {"type": "raw", "data": message}
                 if self.rawMsgCallback:
-                    self.rawMsgCallback(message)
+                    self.rawMsgCallback(username, message)
+
+            if isinstance(message, dict) and message.get("type") == "chunk":
+                msg_id = message["id"]
+                buf = self._chunk_buffers.setdefault(msg_id, [None] * message["total"])
+                buf[message["idx"]] = message["part"]
+                if all(p is not None for p in buf):
+                    full_text = "".join(buf)
+                    del self._chunk_buffers[msg_id]
+                    try:
+                        message = json.loads(full_text)
+                    except:
+                        return
+                else:
+                    return
 
             if self.host:
                 self.requestQueue.put_nowait(message)
@@ -354,7 +374,7 @@ class Database:
 
     @threadsafe
     async def sendAsHost(self, data, username: str):
-        self.channels[username].send(data)
+        self._send_chunked(self.channels[username], data)
 
     @threadsafe
     async def sendAsClient(self, data):
@@ -362,7 +382,7 @@ class Database:
             return
         while not self.canSend:
             await asyncio.sleep(0.03)
-        self.channels[self.username].send(data)
+        self._send_chunked(self.channels[self.username], data)
 
     @threadsafe
     async def broadcast(self, data, excep: str = None):
@@ -466,3 +486,29 @@ class Database:
 
     def run(self, coro):
         return asyncio.run_coroutine_threadsafe(coro, self.loop)
+
+    def _send_chunked(self, channel, data, chunk_size: int = 12000):
+        if not isinstance(data, str):
+            data = json.dumps(data)
+
+        if len(data) <= chunk_size:
+            channel.send(data)
+            return
+
+        self._chunk_seq += 1
+        msg_id = f"{self.username}_{self._chunk_seq}"
+        parts = [data[i : i + chunk_size] for i in range(0, len(data), chunk_size)]
+        total = len(parts)
+
+        for idx, part in enumerate(parts):
+            channel.send(
+                json.dumps(
+                    {
+                        "type": "chunk",
+                        "id": msg_id,
+                        "idx": idx,
+                        "total": total,
+                        "part": part,
+                    }
+                )
+            )
